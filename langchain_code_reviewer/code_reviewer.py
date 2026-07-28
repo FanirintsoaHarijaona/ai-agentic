@@ -6,6 +6,8 @@ from langchain_core.output_parsers import JsonOutputParser
 from pydantic import BaseModel, Field
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_core.chat_history import InMemoryChatMessageHistory
+import json
+from operator import itemgetter
 
 load_dotenv()
 
@@ -53,49 +55,46 @@ if __name__ =="__main__":
     prompt= ChatPromptTemplate.from_messages([
         (
         "system", 
-        "You're an expert code reviewer. Analyze the provided code snippet"
-        "and provide a detailed review. Analyze each line in detal and be specific."
+        "You're an expert code reviewer and a cleaner code professional. Analyze if a provided code snippet is given"
+        "and provide a detailed review, or execute the cleaning of the code given earlier if it's in the request. Analyze each line in detal and be specific"
+        "if they asked other thing that isn't code ,just respond that you don't know and apologize"
         "{format_instructions}"
         ), 
         MessagesPlaceholder(variable_name="history"),
         (
             "user",
-            "Please review this code:\n\n\n{code}\n"
+            "{instruction}"
         )
     ])
 
-    model = ChatGoogleGenerativeAI(model="gemini-3.5-flash",temperature=0)
-    chain = prompt | model | parser
-
-    user_input = []
-    while True: 
-        line_input = input()
-        if line_input.strip().lower() =="done":break
-        user_input.append(line_input)
-    user_input_string = "\n".join(user_input)
-    # for adding memory of the past conversation in the same session
-    store = {}
-    chain_with_history = RunnableWithMessageHistory(
-        chain, 
-        get_session_history,
-        input_messages_key="code",
-        history_messages_key="history" 
-    )
-    configurable = {"configurable":{"session_id":123}}
-    response = chain_with_history.invoke({"code":user_input_string,"format_instructions":parser.get_format_instructions()},config=configurable)
-    print(response)
-    # sample_code = """
-    #     def get_user_data(id):
-    #         import requests
-    #         r = requests.get(f"http://api.example.com/users/{id}")
-    #         data = r.json()
-    #         name = data['name']
-    #         email = data['email']
-    #         age = data['age']
-    #         return {"name": name, "email": email, "age": age, "raw": data}
-    #     """
-    # print("Beginning the code review")
-    # result = review_code(sample_code,chain,parser)
-    # print(f"{result=}")
-    # display_review(result)
+    model = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite",temperature=0)
+    chain = prompt | model
+    #chain2 = chain | itemgetter("issues") |model | parser2 
+    while True:
+        first_input =input("Would you like to continue (Yes|No)?")
+        if first_input.strip().lower() == "n": 
+            print("System stop")
+            break
+        user_input = []
+        print("Paste the code that i should review. And write 'done' in the next line when your request is finished")
+        while True: 
+            line_input = input()
+            if line_input.strip().lower() =="done":
+                break
+            user_input.append(line_input)
+        user_input_string = "\n".join(user_input)
+        # for adding memory of the past conversation in the same session
+        store = {}
+        print(f"{'='*60} Begining of the code review {'='*60}")
+        chain_with_history = RunnableWithMessageHistory(
+            chain, 
+            get_session_history,
+            input_messages_key="instruction",
+            history_messages_key="history" 
+        )
+        configurable = {"configurable":{"session_id":123}}
+        response = chain_with_history.invoke({"instruction":user_input_string,"format_instructions":parser.get_format_instructions()},config=configurable)
+        #print(f"{response.keys()=}")
+        display_review(response)
+        
 
