@@ -93,8 +93,7 @@ if __name__ =="__main__":
             history_messages_key="history" 
         )
         configurable = {"configurable":{"session_id":123}}
-        response = chain_with_history.invoke({"instruction":user_input_string,"format_instructions":parser.get_format_instructions()},config=configurable)
-        #print(f"{response.keys()=}")
-        display_review(response)
+        for chunk in chain_with_history.stream({"instruction":user_input_string,"format_instructions":parser.get_format_instructions()},config=configurable):
+            print(f"{chunk.content[0].get('text','')}")
         
 
