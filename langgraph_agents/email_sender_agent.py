@@ -1,4 +1,4 @@
-from typing import TypedDict , Annotated , Literal 
+from typing import TypedDict , Annotated  
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage, SystemMessage,BaseMessage,AIMessage
 from langgraph.graph import StateGraph, START, END
@@ -43,16 +43,16 @@ def send_email_node(state:ApprovalState) -> dict:
     print("Sending email...")
     return {
         "sent":True,
-        "message":[AIMessage(content="Email sent successfuly")]
+        "messages":[AIMessage(content="Email sent successfuly")]
     }
 
 def reject_node(state: ApprovalState) -> dict: 
     return {
         "sent":False,
-        "message":[AIMessage(content="Draft email rejected")]
+        "messages":[AIMessage(content="Draft email rejected")]
     }
 
-def route_after_review_email(state:ApprovalState) -> dict: 
+def route_after_review_email(state:ApprovalState) -> Literal["send","reject"]: 
     if state.get("approved",False):
         return "send"
     return "reject"
