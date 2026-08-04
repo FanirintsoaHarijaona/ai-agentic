@@ -82,6 +82,10 @@ def handle_praise(state: RouterState) -> dict:
         ),
         *state["messages"]
     ])
+    return {
+        "response":response.content, 
+        "messages": [AIMessage(content=response.content)]
+    }
 
 def route_by_category(state: RouterState) -> Literal[
     "handle_question", "handle_complaint",
@@ -120,8 +124,8 @@ router_agent = workflow.compile()
 def process_message(message: str) -> str: 
     result = router_agent.invoke({
         "messages": [HumanMessage(content=message)],
-        "category":"",
-        "response":"",
+        #"category":"",
+        #"response":"",
     })
     return result["response"]
 
