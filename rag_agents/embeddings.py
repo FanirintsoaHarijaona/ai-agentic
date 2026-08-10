@@ -21,7 +21,5 @@ documents = [
 ]
 
 vectorstore.add_texts(documents)
-results = vectorstore.similarity_search("How do i return an item?",k=2)
-
-for doc in results: 
-    print(doc.page_content)
+results = vectorstore.similarity_search("How do i return an item?",k=3)
+print(results)
